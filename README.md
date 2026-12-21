@@ -1,4 +1,4 @@
-# Nom du projet
+# project dev-web
 
 Le projet Web avec deux applications dans un seul dépôt.
 
