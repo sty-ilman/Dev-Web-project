@@ -9,7 +9,6 @@ Le projet Web avec deux applications dans un seul dépôt.
 
 - [Git](https://git-scm.com/)
 - [Node.js](https://nodejs.org/) v24 (nous utilisons la v24.13.0)
-- La chaîne de connexion à la base de données (à demander à l'équipe, ne jamais la commiter)
 
 ## Installation
 
