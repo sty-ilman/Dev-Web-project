@@ -66,7 +66,7 @@ const timestamps = {
 /* ───────────────────────── Tables ───────────────────────── */
 
 export const utilisateurs = pgTable('utilisateurs', {
-    id: uuid('id').primaryKey(),
+    id: uuid('id').primaryKey().defaultRandom(),
     nom: varchar('nom', { length: 100 }).notNull(),
     prenom: varchar('prenom', { length: 100 }).notNull(),
     email: varchar('email', { length: 255 }).notNull().unique(),
@@ -125,7 +125,7 @@ export const formulesDisciplines = pgTable('formules_disciplines', {
 
 export const abonnements = pgTable('abonnements', {
         id: serial('id').primaryKey(),
-        adherentId: integer('adherent_id')
+        adherentId: uuid('adherent_id')
             .notNull()
             .references(() => utilisateurs.id),
         formuleId: integer('formule_id')
@@ -169,7 +169,7 @@ export const seances = pgTable('seances', {
         disciplineId: integer('discipline_id')
             .notNull()
             .references(() => disciplines.id),
-        coachId: integer('coach_id')
+        coachId: uuid('coach_id')
             .notNull()
             .references(() => utilisateurs.id),
         salleId: integer('salle_id')
@@ -195,7 +195,7 @@ export const inscriptions = pgTable('inscriptions', {
         seanceId: integer('seance_id')
             .notNull()
             .references(() => seances.id),
-        adherentId: integer('adherent_id')
+        adherentId: uuid('adherent_id')
             .notNull()
             .references(() => utilisateurs.id),
         statut: statutInscriptionEnum('statut').notNull().default('inscrit'),
@@ -212,7 +212,7 @@ export const inscriptions = pgTable('inscriptions', {
 
 export const notifications = pgTable('notifications', {
         id: serial('id').primaryKey(),
-        utilisateurId: integer('utilisateur_id')
+        utilisateurId: uuid('utilisateur_id')
             .notNull()
             .references(() => utilisateurs.id, { onDelete: 'cascade' }),
         type: typeNotificationEnum('type').notNull(),

@@ -1,13 +1,10 @@
-
 import 'dotenv/config';
-import postgres from 'postgres';
-import { drizzle } from 'drizzle-orm/postgres-js';
+import { drizzle } from 'drizzle-orm/neon-http';
 import { sql } from 'drizzle-orm';
-import bcrypt from 'bcrypt';
-import * as schema from '../models/schema.js';
+import argon2 from 'argon2';
+import * as schema from './schema.js';
 
-const client = postgres(process.env.DATABASE_URL);
-const db = drizzle(client, { schema });
+const db = drizzle(process.env.DATABASE_URL, { schema });
 
 // date helper: X days from now at a given hour
 const at = (days, hour) => {
@@ -26,17 +23,17 @@ async function seed() {
   `);
 
   // 1. Users (same password for all demo accounts)
-  const hash = await bcrypt.hash('Password123!', 10);
+  const hash = await argon2.hash('Password123!');
 
   const [gestionnaire, coach1, coach2, adherent1, adherent2, adherent3] = await db
     .insert(schema.utilisateurs)
     .values([
-      { nom: 'Admin', prenom: 'Club', email: 'gestionnaire@club.dz', motDePasseHash: hash, role: 'gestionnaire' },
-      { nom: 'Benali', prenom: 'Karim', email: 'coach1@club.dz', motDePasseHash: hash, role: 'coach' },
-      { nom: 'Saidi', prenom: 'Lina', email: 'coach2@club.dz', motDePasseHash: hash, role: 'coach' },
-      { nom: 'Amrani', prenom: 'Sofiane', email: 'adherent1@club.dz', motDePasseHash: hash, role: 'adherent' },
-      { nom: 'Hadj', prenom: 'Yasmine', email: 'adherent2@club.dz', motDePasseHash: hash, role: 'adherent' },
-      { nom: 'Mebarki', prenom: 'Nadir', email: 'adherent3@club.dz', motDePasseHash: hash, role: 'adherent' },
+      { nom: 'Admin', prenom: 'Club', email: 'gestionnaire@club.dz', pwdHash: hash, role: 'gestionnaire' },
+      { nom: 'Benali', prenom: 'Karim', email: 'coach1@club.dz', pwdHash: hash, role: 'coach' },
+      { nom: 'Saidi', prenom: 'Lina', email: 'coach2@club.dz', pwdHash: hash, role: 'coach' },
+      { nom: 'Amrani', prenom: 'Sofiane', email: 'adherent1@club.dz', pwdHash: hash, role: 'adherent' },
+      { nom: 'Hadj', prenom: 'Yasmine', email: 'adherent2@club.dz', pwdHash: hash, role: 'adherent' },
+      { nom: 'Mebarki', prenom: 'Nadir', email: 'adherent3@club.dz', pwdHash: hash, role: 'adherent' },
     ])
     .returning();
 
@@ -141,9 +138,7 @@ async function seed() {
   console.log('  adherent3@club.dz (no subscription)');
 }
 
-seed()
-  .catch((err) => {
-    console.error('Seed failed:', err);
-    process.exitCode = 1;
-  })
-  .finally(() => client.end());
+seed().catch((err) => {
+  console.error('Seed failed:', err);
+  process.exitCode = 1;
+});
