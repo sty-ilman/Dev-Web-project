@@ -12,12 +12,16 @@ import {
   loginRequest,
   logoutRequest,
   signupRequest,
+  updateProfileRequest,
 } from '../api/auth';
 import { AuthContext } from './authContext';
 
 function normalizeUserPayload(data) {
   if (!data) return null;
-  return data.utilisateur || data.user || data;
+  const candidate = data.utilisateur || data.user || data;
+  if (!candidate || typeof candidate !== 'object') return null;
+  if (!candidate.id && !candidate.email && !candidate.role) return null;
+  return candidate;
 }
 
 export function AuthProvider({ children }) {
@@ -133,7 +137,7 @@ export function AuthProvider({ children }) {
       setStoredToken(receivedToken);
       setToken(receivedToken);
 
-      const inlineUser = data?.utilisateur || data?.user;
+      const inlineUser = normalizeUserPayload(data?.utilisateur || data?.user);
       if (inlineUser) {
         setUser(inlineUser);
         refreshUnreadNotifications();
@@ -153,7 +157,7 @@ export function AuthProvider({ children }) {
       if (receivedToken) {
         setStoredToken(receivedToken);
         setToken(receivedToken);
-        const inlineUser = data?.utilisateur || data?.user;
+        const inlineUser = normalizeUserPayload(data?.utilisateur || data?.user);
         if (inlineUser) {
           setUser(inlineUser);
           refreshUnreadNotifications();
@@ -165,6 +169,22 @@ export function AuthProvider({ children }) {
       return data;
     },
     [refreshUnreadNotifications, refreshUser]
+  );
+
+  const updateProfile = useCallback(
+    async (payload) => {
+      const data = await updateProfileRequest(payload);
+      const updatedUser = normalizeUserPayload(data);
+
+      if (updatedUser) {
+        setUser((prev) => ({ ...(prev || {}), ...updatedUser }));
+        return updatedUser;
+      }
+
+      await refreshUser();
+      return data;
+    },
+    [refreshUser]
   );
 
   const logout = useCallback(async () => {
@@ -194,6 +214,7 @@ export function AuthProvider({ children }) {
       refreshUnreadNotifications,
       login,
       signup,
+      updateProfile,
       logout,
       refreshUser,
       setUser,
@@ -206,6 +227,7 @@ export function AuthProvider({ children }) {
       refreshUnreadNotifications,
       login,
       signup,
+      updateProfile,
       logout,
       refreshUser,
     ]
