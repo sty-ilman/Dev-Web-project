@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter Tight', Arial, system-ui, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #06275c;
+    color: #ffffff;
+  }
+}
+
+@layer components {
+  .hero {
+    background: radial-gradient(ellipse at 50% 60%, #2b9cf2 0%, #0b5fc4 40%, #06275c 85%);
+  }
+
+  .glass {
+    border-radius: 1rem;
+    background-color: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 9999px;
+    background-image: linear-gradient(to right, #0ea5e9, #2563eb);
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    color: #ffffff;
+    transition: filter 150ms ease, transform 150ms ease;
+  }
+
+  .pill:hover {
+    filter: brightness(1.08);
+  }
+
+  .pill:active {
+    transform: scale(0.98);
+  }
+
+  .ghost-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 9999px;
+    padding: 0.45rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    transition: background-color 150ms ease;
+  }
+
+  .ghost-pill:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .av {
+    display: flex;
+    height: 2rem;
+    width: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 600;
+    font-style: normal;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+  }
+
+  .field {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: #ffffff;
+    padding: 0.75rem;
+    color: #0f172a;
+  }
+
+  .field:focus {
+    outline: 2px solid #38bdf8;
+    outline-offset: 1px;
+  }
+
+  .section-title {
+    font-size: 2.25rem;
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+  }
+
+  @media (min-width: 768px) {
+    .section-title {
+      font-size: 3rem;
+    }
+  }
+
+  .sub {
+    margin-top: 0.5rem;
+    margin-bottom: 1.75rem;
+    max-width: 36rem;
+    color: #bfdbfe;
+  }
+}

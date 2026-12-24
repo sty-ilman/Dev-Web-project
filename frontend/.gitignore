@@ -1,0 +1,12 @@
+# Build output
+dist
+dist-ssr
+
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# Logs & editor
+*.local
+npm-debug.log*
