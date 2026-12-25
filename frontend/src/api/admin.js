@@ -1,4 +1,6 @@
 import apiClient, { unwrapPaginated } from './client';
+import { normalizePlan } from './subscriptions';
+import { normalizePayment } from './payments';
 
 export function normalizeDiscipline(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -115,4 +117,60 @@ export async function createCoachRequest(payload) {
 export async function updateCoachRequest(id, payload) {
   const { data } = await apiClient.patch(`/coachs/${id}`, payload);
   return normalizeCoach(data?.coach || data?.utilisateur || data);
+}
+
+/* ───────────────────────── Formules (BE-04) ───────────────────────── */
+
+export async function fetchAllPlansAdminRequest(params = {}) {
+  const { data } = await apiClient.get('/formules/toutes', { params });
+  const paginated = unwrapPaginated(data);
+  return {
+    ...paginated,
+    donnees: paginated.donnees.map(normalizePlan).filter(Boolean),
+  };
+}
+
+export async function createPlanRequest(payload) {
+  const { data } = await apiClient.post('/formules', payload);
+  return normalizePlan(data?.formule || data);
+}
+
+export async function updatePlanRequest(id, payload) {
+  const { data } = await apiClient.patch(`/formules/${id}`, payload);
+  return normalizePlan(data?.formule || data);
+}
+
+/* ───────────────────────── Paiements & Remboursements (BE-09) ───────────────────────── */
+
+export function normalizeAdminPayment(raw) {
+  const base = normalizePayment(raw);
+  if (!base) return null;
+
+  const adherentObj =
+    raw.adherent || raw.utilisateur || raw.user || raw.abonnement?.adherent || null;
+  const prenom = adherentObj?.prenom ?? raw.adherentPrenom ?? raw.adherent_prenom ?? '';
+  const nom = adherentObj?.nom ?? raw.adherentNom ?? raw.adherent_nom ?? '';
+  const email = adherentObj?.email ?? raw.adherentEmail ?? raw.adherent_email ?? '';
+  const adherentFullName =
+    [prenom, nom].filter(Boolean).join(' ').trim() || email || 'Adhérent';
+
+  return {
+    ...base,
+    adherentFullName,
+    adherentEmail: email,
+  };
+}
+
+export async function fetchAllPaymentsAdminRequest(params = {}) {
+  const { data } = await apiClient.get('/paiements', { params });
+  const paginated = unwrapPaginated(data);
+  return {
+    ...paginated,
+    donnees: paginated.donnees.map(normalizeAdminPayment).filter(Boolean),
+  };
+}
+
+export async function refundPaymentRequest(id) {
+  const { data } = await apiClient.post(`/paiements/${id}/remboursement`);
+  return data;
 }
