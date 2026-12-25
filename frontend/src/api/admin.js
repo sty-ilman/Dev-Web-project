@@ -174,3 +174,10 @@ export async function refundPaymentRequest(id) {
   const { data } = await apiClient.post(`/paiements/${id}/remboursement`);
   return data;
 }
+
+/* ───────────────────────── Seances Admin (BE-05) ───────────────────────── */
+
+export async function createSessionRequest(payload) {
+  const { data } = await apiClient.post('/seances', payload);
+  return data;
+}
