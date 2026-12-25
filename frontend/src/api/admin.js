@@ -181,3 +181,151 @@ export async function createSessionRequest(payload) {
   const { data } = await apiClient.post('/seances', payload);
   return data;
 }
+
+/* ───────────────────────── Tableau de bord (BE-11) ───────────────────────── */
+
+function normalizePercentValue(raw) {
+  if (raw === null || raw === undefined || raw === '') return 0;
+  const num = Number(raw);
+  if (Number.isNaN(num)) return 0;
+  // Supporte aussi bien un ratio (0..1) qu'un pourcentage deja multiplie par 100
+  const scaled = num > 0 && num <= 1 ? num * 100 : num;
+  return Math.max(0, Math.min(100, Math.round(scaled * 10) / 10));
+}
+
+function normalizeRateEntries(raw, labelKeys) {
+  if (!raw) return [];
+
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item, idx) => {
+        if (!item || typeof item !== 'object') return null;
+        const label =
+          labelKeys.map((k) => item[k]).find((v) => typeof v === 'string' && v.trim()) ||
+          item.discipline?.nom ||
+          `Élément ${idx + 1}`;
+        const rawRate =
+          item.taux ??
+          item.tauxRemplissage ??
+          item.taux_remplissage ??
+          item.remplissage ??
+          item.pourcentage ??
+          item.value ??
+          0;
+        const count =
+          item.nbSeances ?? item.nb_seances ?? item.seances ?? item.count ?? null;
+
+        return {
+          label,
+          taux: normalizePercentValue(rawRate),
+          count: count !== null && count !== undefined ? Number(count) : null,
+        };
+      })
+      .filter(Boolean);
+  }
+
+  if (typeof raw === 'object') {
+    return Object.entries(raw).map(([label, val]) => {
+      if (val && typeof val === 'object') {
+        const rawRate =
+          val.taux ?? val.tauxRemplissage ?? val.taux_remplissage ?? val.pourcentage ?? 0;
+        const count = val.nbSeances ?? val.nb_seances ?? val.count ?? null;
+        return {
+          label,
+          taux: normalizePercentValue(rawRate),
+          count: count !== null && count !== undefined ? Number(count) : null,
+        };
+      }
+      return {
+        label,
+        taux: normalizePercentValue(val),
+        count: null,
+      };
+    });
+  }
+
+  return [];
+}
+
+export function normalizeDashboard(raw, requestedMonth = '') {
+  const src = raw?.tableauDeBord || raw?.dashboard || raw?.indicateurs || raw || {};
+
+  const ca =
+    src.chiffreAffaires ??
+    src.chiffre_affaires ??
+    src.ca ??
+    src.revenuNet ??
+    src.revenu_net ??
+    0;
+
+  const totalPaiements = src.totalPaiements ?? src.total_paiements ?? src.paiementsReussis ?? null;
+  const totalRemboursements =
+    src.totalRemboursements ?? src.total_remboursements ?? src.remboursements ?? null;
+
+  const adherentsActifs =
+    src.adherentsActifs ??
+    src.adherents_actifs ??
+    src.nombreAdherentsActifs ??
+    src.nombre_adherents_actifs ??
+    0;
+
+  const nouveauxAbonnements =
+    src.nouveauxAbonnements ?? src.nouveaux_abonnements ?? 0;
+
+  const expirantDans30Jours =
+    src.expirantDans30Jours ??
+    src.expirant_dans_30_jours ??
+    src.abonnementsExpirant30Jours ??
+    src.abonnements_expirant_30_jours ??
+    src.expirant30Jours ??
+    src.expirant_30_jours ??
+    0;
+
+  const tauxAbsence = normalizePercentValue(
+    src.tauxAbsence ?? src.taux_absence ?? 0
+  );
+
+  const remplissageParDiscipline = normalizeRateEntries(
+    src.remplissageParDiscipline ??
+      src.remplissage_par_discipline ??
+      src.tauxRemplissageParDiscipline ??
+      src.taux_remplissage_par_discipline ??
+      src.parDiscipline ??
+      src.par_discipline,
+    ['discipline', 'disciplineNom', 'discipline_nom', 'nom', 'label']
+  );
+
+  const remplissageParCreneau = normalizeRateEntries(
+    src.remplissageParCreneau ??
+      src.remplissage_par_creneau ??
+      src.tauxRemplissageParCreneau ??
+      src.taux_remplissage_par_creneau ??
+      src.parCreneau ??
+      src.par_creneau,
+    ['creneau', 'creneauHoraire', 'creneau_horaire', 'tranche', 'horaire', 'label']
+  );
+
+  return {
+    mois: src.mois || requestedMonth,
+    chiffreAffaires: Number(ca) || 0,
+    totalPaiements:
+      totalPaiements !== null && totalPaiements !== undefined ? Number(totalPaiements) : null,
+    totalRemboursements:
+      totalRemboursements !== null && totalRemboursements !== undefined
+        ? Number(totalRemboursements)
+        : null,
+    adherentsActifs: Number(adherentsActifs) || 0,
+    nouveauxAbonnements: Number(nouveauxAbonnements) || 0,
+    expirantDans30Jours: Number(expirantDans30Jours) || 0,
+    tauxAbsence,
+    remplissageParDiscipline,
+    remplissageParCreneau,
+  };
+}
+
+export async function fetchDashboardStatsRequest(mois) {
+  const { data } = await apiClient.get('/tableau-de-bord', {
+    params: mois ? { mois } : {},
+  });
+  return normalizeDashboard(data, mois);
+}
