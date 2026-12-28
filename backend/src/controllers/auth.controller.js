@@ -1,129 +1,94 @@
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { eq } from 'drizzle-orm';
-import { db } from '../db/index.js'; // adapte le chemin si besoin
-import { utilisateurs } from '../db/schema.js';
+import authService from '../services/auth.service.js';
+import { db } from '../db/index.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret';
-const ACCESS_EXPIRES = '15m';
-const REFRESH_EXPIRES = '7d';
 
-function signAccess(user) {
-  return jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: ACCESS_EXPIRES });
-}
 
-function signRefresh(user) {
-  return jwt.sign({ id: user.id, role: user.role }, JWT_REFRESH_SECRET, { expiresIn: REFRESH_EXPIRES });
-}
-
-// POST /api/auth/signup
-export async function signup(req, res) {
-  try {
-    const { nom, prenom, email, tel, birthDate, password } = req.body;
-
-    if (!nom || !prenom || !email || !password) {
-      return res.status(400).json({ message: 'Champs obligatoires manquants' });
-    }
-
-    const existing = await db.select().from(utilisateurs).where(eq(utilisateurs.email, email));
-    if (existing.length > 0) {
-      return res.status(409).json({ message: 'Email déjà utilisé' });
-    }
-
-    const pwdHash = await bcrypt.hash(password, 10);
-
-    const [created] = await db
-      .insert(utilisateurs)
-      .values({
-        nom,
-        prenom,
-        email,
-        tel: tel ?? null,
-        birthDate: birthDate ?? null,
-        pwdHash,
-        role: 'adherent',
-      })
-      .returning();
-
-    return res.status(201).json({
-      message: 'Compte créé',
-      user: {
-        id: created.id,
-        nom: created.nom,
-        prenom: created.prenom,
-        email: created.email,
-        role: created.role,
-      },
-    });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ message: 'Erreur serveur' });
-  }
-}
-
-// POST /api/auth/login
-export async function login(req, res) {
-  try {
-    const { email, password } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ message: 'Email et mot de passe requis' });
-    }
-
-    const [user] = await db.select().from(utilisateurs).where(eq(utilisateurs.email, email));
-    if (!user) {
-      return res.status(401).json({ message: 'Identifiants invalides' });
-    }
-
-    const ok = await bcrypt.compare(password, user.pwdHash);
-    if (!ok) {
-      return res.status(401).json({ message: 'Identifiants invalides' });
-    }
-
-    const token = signAccess(user);
-    const refreshToken = signRefresh(user);
-
-    return res.status(200).json({ token, refreshToken });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ message: 'Erreur serveur' });
-  }
-}
-
-// POST /api/auth/refresh
-export async function refresh(req, res) {
-  try {
-    const { refreshToken } = req.body;
-    if (!refreshToken) {
-      return res.status(400).json({ message: 'Refresh token requis' });
-    }
-
-    let payload;
+export const signup = async (req, res) => {
     try {
-      payload = jwt.verify(refreshToken, JWT_REFRESH_SECRET);
-    } catch {
-      return res.status(401).json({ message: 'Refresh token invalide' });
-    }
+        const { nom, prenom, email, tel, birthDate, password } = req.body;
 
-    const [user] = await db.select().from(utilisateurs).where(eq(utilisateurs.id, payload.id));
-    if (!user) {
-      return res.status(401).json({ message: 'Utilisateur introuvable' });
-    }
+        if (!nom || !prenom || !email || !password) {
+            return res.status(400).json({ message: 'Champs obligatoires manquants' });
+        }
 
-    const token = signAccess(user);
-    return res.status(200).json({ token });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ message: 'Erreur serveur' });
-  }
+        const success = await authService.signup(nom, prenom, email, tel, birthDate, password);
+        if (!success){
+            return res.status(409).json({ message: 'Email déjà utilisé' })
+        }
+
+        return res.status(201).json({
+            message: 'Compte créé',
+        });
+
+    } catch (err) {
+        return res.status(500).json({ message: 'Erreur serveur' });
+    }
 }
 
-// POST /api/auth/logout
+export const login = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(400).json({ message: 'Email et mot de passe requis' });
+        }
+
+
+        let result = await authService.login(email, password);
+        if (!result.success){
+            return res.status(401).json({ message: 'Identifiants invalides' });
+        }
+
+        console.log("here")
+        authService.setTokenCookies(res, result.tokens.refreshToken, result.tokens.accessToken)
+        console.log("there")
+
+        return res.sendStatus(200);
+
+    } catch (err) {
+        return res.status(500).json({ message: 'Erreur serveur' });
+    }
+}
+
+export const refresh = async (req, res) => {
+    try {
+        const accessTokenCookie = req.cookies.access
+        if (!accessTokenCookie)
+            return res.sendStatus(400)
+
+        let isValid = await authService.isRefreshTokenValid(req)
+        if (!isValid)
+            return res.sendStatus(401)
+
+        let result = await authService.decodeToken(accessTokenCookie, process.env.ACCESS_TOKEN_SECRET)
+        if (result.decoded === null)
+            return res.sendStatus(401)
+
+
+        let accessToken = authService.createAccessToken(result.decoded.userInfos)
+        authService.setTokenCookies(res, null, accessToken)
+
+        return res.sendStatus(200)
+    } catch (err) {
+        console.log(err)
+        return res.sendStatus(500)
+    }
+}
+
 export async function logout(req, res) {
-  return res.status(200).json({ message: 'Déconnecté' });
+    let id = req.body.id
+
+    if (id === null || id === undefined)
+        return sendStatus(400)
+
+    try {
+        authService.logout(id)
+        return res.sendStatus(204)
+
+    } catch (error) {
+        return res.status(500)
+    }
 }
 
-// GET /api/auth/moi
 export async function moi(req, res) {
   try {
     const [user] = await db.select().from(utilisateurs).where(eq(utilisateurs.id, req.user.id));
@@ -147,7 +112,6 @@ export async function moi(req, res) {
   }
 }
 
-// PATCH /api/auth/moi
 export async function patchMoi(req, res) {
   try {
     const { nom, prenom, email, tel, birthDate, password } = req.body;

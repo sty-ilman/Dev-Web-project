@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { protect } from '../middlewares/auth.js';
 import {
   signup,
   login,
@@ -15,7 +14,8 @@ router.post('/signup', signup);
 router.post('/login', login);
 router.post('/refresh', refresh);
 router.post('/logout', logout);
-router.get('/moi', protect, moi);
-router.patch('/moi', protect, patchMoi);
+
+// router.get('/moi',moi);
+// router.patch('/moi', patchMoi);
 
 export default router;

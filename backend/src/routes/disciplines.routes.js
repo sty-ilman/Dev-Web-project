@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { protect, roleCheck } from '../middlewares/auth.js';
+import {roleCheck } from '../middlewares/auth.middleware.js';
+import { Roles } from '../configs/configs.js';
 import {
   getDisciplines,
   createDiscipline,
@@ -10,8 +11,8 @@ import {
 const router = Router();
 
 router.get('/', getDisciplines);
-router.post('/', protect, roleCheck('gestionnaire'), createDiscipline);
-router.patch('/:id', protect, roleCheck('gestionnaire'), updateDiscipline);
-router.delete('/:id', protect, roleCheck('gestionnaire'), deleteDiscipline);
+router.post('/', roleCheck(Roles.manager), createDiscipline);
+router.patch('/:id', roleCheck(Roles.manager), updateDiscipline);
+router.delete('/:id', roleCheck(Roles.manager), deleteDiscipline);
 
 export default router;

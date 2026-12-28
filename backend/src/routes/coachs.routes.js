@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { protect, roleCheck } from '../middlewares/auth.js';
+import { roleCheck } from '../middlewares/auth.middleware.js'
+import { Roles } from '../configs/configs.js';
 import {
   getCoachs,
   createCoach,
@@ -9,7 +10,7 @@ import {
 const router = Router();
 
 router.get('/', getCoachs);
-router.post('/', protect, roleCheck('gestionnaire'), createCoach);
-router.patch('/:id', protect, roleCheck('gestionnaire'), updateCoach);
+router.post('/', roleCheck(Roles.manager), createCoach);
+router.patch('/:id', roleCheck(Roles.manager), updateCoach);
 
 export default router;

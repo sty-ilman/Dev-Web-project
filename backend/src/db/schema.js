@@ -75,6 +75,7 @@ export const utilisateurs = pgTable('utilisateurs', {
     pwdHash: varchar('pwd_hash', { length: 255 }).notNull(),
     role: roleEnum('role').notNull().default('adherent'),
     bloqueJusquAu: timestamp('bloque_jusqu_au', { withTimezone: true }),
+    refreshToken: text("refresh_token"),
     ...timestamps,
 });
 
