@@ -21,9 +21,9 @@ const create = async (userInfos) => {
 const setRefreshToken = async (id, refreshToken) => {
     try {
         const { rowCount } = await db
-            .update(users)
+            .update(utilisateurs)
             .set({ token: refreshToken })
-            .where(eq(users.id, id));
+            .where(eq(utilisateurs.id, id));
 
         return rowCount > 0;
     } catch (error) {

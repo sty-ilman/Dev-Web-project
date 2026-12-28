@@ -38,9 +38,7 @@ export const login = async (req, res) => {
             return res.status(401).json({ message: 'Identifiants invalides' });
         }
 
-        console.log("here")
         authService.setTokenCookies(res, result.tokens.refreshToken, result.tokens.accessToken)
-        console.log("there")
 
         return res.sendStatus(200);
 
@@ -74,18 +72,19 @@ export const refresh = async (req, res) => {
     }
 }
 
-export async function logout(req, res) {
-    let id = req.body.id
+export const logout = async (req, res) => {
+    let id = req.userInfos.id;
 
     if (id === null || id === undefined)
-        return sendStatus(400)
+        return res.sendStatus(400)
 
     try {
-        authService.logout(id)
+        await authService.logout(res, id)
         return res.sendStatus(204)
 
-    } catch (error) {
-        return res.status(500)
+    } catch (err) {
+        console.log(err)
+        return res.sendStatus(500)
     }
 }
 

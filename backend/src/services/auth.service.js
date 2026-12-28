@@ -47,12 +47,16 @@ const signup = async (nom, prenom, email, tel, birthDate, password) => {
     return true
 }
 
-const logout = async (id) => {
+const logout = async (res, id) => {
     let isTokenSet = await userModel.setRefreshToken(id, null)
     if (!isTokenSet)
         return false
     res.clearCookie(
         "refresh",
+        jwtCookiesOptions
+    )
+    res.clearCookie(
+        "access",
         jwtCookiesOptions
     )
 }
@@ -83,19 +87,13 @@ const createTokens = (userInfos) => {
 } 
 
 const decodeToken = (token, secretKey) => {
-    return new Promise((resolve, reject) => {
-        jwt.verify(
-            token,
-            secretKey,
-            (err, decoded) => {
-                if (err)
-                    return resolve({"isValid": false, "decoded": jwt.decode(token)})
-                
-                return resolve({"isValid": true, "decoded": decoded})
-            }
-        )
-    })
-}
+    try {
+        const decoded = jwt.verify(token, secretKey);
+        return { isValid: true, expired: false, decoded };
+    } catch (err) {
+        return { isValid: false, expired: err.name === "TokenExpiredError", decoded: null };
+    }
+};
 
 const verifyToken = (token, secretKey) => {
     return new Promise((resolve, reject) => {
