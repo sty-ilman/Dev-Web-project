@@ -61,6 +61,40 @@ const logout = async (res, id) => {
     )
 }
 
+const getProfile = async (id) => {
+    const user = await userModel.findById(id);
+    const userPofile = {
+        id: user.id,
+        nom: user.nom,
+        prenom: user.prenom,
+        email: user.email,
+        tel: user.tel,
+        birthDate: user.birthDate,
+        role: user.role,
+        bloqueJusquAu: user.bloqueJusquAu,
+    }
+
+    return userPofile
+}
+
+const updateProfile = async (updates, id) => {
+    const updated = await userModel.update(updates, id)
+    const userProfile = {
+        id: updated.id,
+        nom: updated.nom,
+        prenom: updated.prenom,
+        email: updated.email,
+        tel: updated.tel,
+        birthDate: updated.birthDate,
+        role: updated.role,
+    }
+
+    return userProfile
+}
+
+
+// -------------------------------------------------------------------------
+
 const createAccessToken = (userInfos) => {
     let accessToken = jwt.sign(
         {"userInfos": userInfos},
@@ -156,5 +190,7 @@ export default {
     setTokenCookies,
     signup,
     login,
-    logout
+    logout,
+    getProfile,
+    updateProfile
 }

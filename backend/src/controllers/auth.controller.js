@@ -88,72 +88,49 @@ export const logout = async (req, res) => {
     }
 }
 
-export async function moi(req, res) {
-  try {
-    const [user] = await db.select().from(utilisateurs).where(eq(utilisateurs.id, req.user.id));
-    if (!user) {
-      return res.status(404).json({ message: 'Utilisateur introuvable' });
-    }
+export const getProfile = async (req, res) => {
+    try {
+        const user = await authService.getProfile(req.userInfos.id);
+        if (user === null) {
+            return res.status(404).json({ message: 'Utilisateur introuvable' });
+        }
 
-    return res.status(200).json({
-      id: user.id,
-      nom: user.nom,
-      prenom: user.prenom,
-      email: user.email,
-      tel: user.tel,
-      birthDate: user.birthDate,
-      role: user.role,
-      bloqueJusquAu: user.bloqueJusquAu,
-    });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ message: 'Erreur serveur' });
-  }
+        return res.status(200).json(user);
+    } catch (err) {
+        return res.status(500).json({ message: 'Erreur serveur' });
+    }
 }
 
-export async function patchMoi(req, res) {
-  try {
-    const { nom, prenom, email, tel, birthDate, password } = req.body;
-    const updates = {};
+export const updateProfile = async (req, res) => {
+    try {
+        const { nom, prenom, email, tel, birthDate, password } = req.body;
+        const updates = {};
 
-    if (nom !== undefined) updates.nom = nom;
-    if (prenom !== undefined) updates.prenom = prenom;
-    if (tel !== undefined) updates.tel = tel;
-    if (birthDate !== undefined) updates.birthDate = birthDate;
+        if (nom !== undefined) updates.nom = nom;
+        if (prenom !== undefined) updates.prenom = prenom;
+        if (tel !== undefined) updates.tel = tel;
+        if (birthDate !== undefined) updates.birthDate = birthDate;
 
-    if (email !== undefined) {
-      const [existing] = await db.select().from(utilisateurs).where(eq(utilisateurs.email, email));
-      if (existing && existing.id !== req.user.id) {
-        return res.status(409).json({ message: 'Email déjà utilisé' });
-      }
-      updates.email = email;
+        if (email !== undefined) {
+            const user = await authService.getProfile();
+            if (user && user.id !== req.userInfos.id) {
+                return res.status(409).json({ message: 'Email déjà utilisé' });
+            }
+            updates.email = email;
+        }
+
+        if (password) {
+            updates.pwdHash = await bcrypt.hash(password, 10);
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ message: 'Aucune modification' });
+        }
+
+        const user = await authService.updateProfile(updates, req.userInfos.id)
+
+        return res.status(200).json(user);
+    } catch (err) {
+        return res.status(500).json({ message: 'Erreur serveur' });
     }
-
-    if (password) {
-      updates.pwdHash = await bcrypt.hash(password, 10);
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return res.status(400).json({ message: 'Aucune modification' });
-    }
-
-    const [updated] = await db
-      .update(utilisateurs)
-      .set(updates)
-      .where(eq(utilisateurs.id, req.user.id))
-      .returning();
-
-    return res.status(200).json({
-      id: updated.id,
-      nom: updated.nom,
-      prenom: updated.prenom,
-      email: updated.email,
-      tel: updated.tel,
-      birthDate: updated.birthDate,
-      role: updated.role,
-    });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ message: 'Erreur serveur' });
-  }
 }
